@@ -4,7 +4,9 @@ La landing publica de AI27: la primera pantalla que ve cualquier cliente antes d
 
 ## Qué es y qué no es
 
-**Es** la página de presentación: hero, propuesta de valor, trayectoria, infraestructura, centro de monitoreo, datos e IA, y contacto. Todo el contenido es estático y vive en el repo.
+**Es** la página de presentación. `src/App.tsx` compone, en orden, header fijo, Hero, Trayectoria, Clientes (muro de logos), Infraestructura, Monitoreo, Contacto y footer. Todo el contenido es estático y vive en el repo.
+
+La sección **Datos e IA** (`src/features/datos/`) está construida pero **desvinculada**: `App.tsx` no la monta y el enlace `#datos` del header está retirado. Se restaura junto con `<Datos />` (ver el comentario en `SiteHeader.tsx`). `src/features/en-construccion/` es una pantalla temporal de "Sitio en construcción" que hoy tampoco se monta.
 
 **No es** un portal. No hay login, no hay sesión, no hay `bff`, no hay `realtime`, no hay estado global. Si algo de eso hace falta, ese algo pertenece a `pf-web-frontend-client` o `pf-web-frontend-analist-panel`, y desde aquí se enlaza, no se reimplementa.
 
@@ -19,11 +21,9 @@ pnpm dev      # http://localhost:5173
 
 Requiere Node >= 22 y pnpm 12.3.4 (fijado en `packageManager`; si `pnpm` no está en el PATH, `corepack pnpm ...` funciona igual).
 
-En esta etapa `src/App.tsx` es un **marcador de posición**, no la landing. Existe para que puedas confirmar que la cadena de tokens funciona: si ves fondo pizarra, texto claro y primary periwinkle, `tokens.css → globals.css → Tailwind` está conectada. Se borra en el commit que traiga la primera sección real.
-
 ## Stack
 
-Vite 8 + React 19 + Tailwind 4 + TypeScript estricto. Sin router, sin data-fetching, sin librería de componentes, sin librería de estado.
+Vite 8 + React 19 + Tailwind 4 + TypeScript estricto. Sin router, sin data-fetching, sin librería de componentes, sin librería de estado. Versiones exactas en `package.json`.
 
 | Decisión                         | Por qué                                                                                                                                                                         |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,19 +82,30 @@ Reglas de esta decisión:
 ```
 src/
   main.tsx              bootstrap; el orden de los imports sostiene los tokens
-  App.tsx               marcador de posición (se borra con la primera sección)
+  App.tsx               composición de las secciones dentro de <main>
+  components/           lo compartido: SiteHeader, MobileNav, SiteFooter, useScrollSpy
+    motion/             Reveal, Stagger y Counter: único punto de contacto con Motion
+  features/<seccion>/   hero, trayectoria, clientes, infraestructura, monitoreo,
+                        contacto, datos (desvinculada) y en-construccion (sin montar)
   styles/
     tokens.css          ESPEJO de @ai27-tech/ui — no editar valores a mano
     globals.css         @theme de Tailwind + base + guarda de reduced-motion
+public/
+  clientes/             logos del muro de Clientes
+  legal/                aviso de privacidad, términos y política de calidad y seguridad
 docs/
   mock/landing-nocturne/  los seis mocks, tal cual los exportó la herramienta
 ```
 
-Cuando lleguen los componentes, la convención es `src/components/` para lo reutilizable entre secciones y `src/features/<seccion>/` para lo que pertenece a una sola sección. Es la de los otros frontends, y funciona igual con una sola página.
+La convención es `src/components/` para lo reutilizable entre secciones y `src/features/<seccion>/` para lo que pertenece a una sola sección. Es la de los otros frontends, y funciona igual con una sola página.
+
+Los documentos legales del footer son archivos estáticos de `public/legal/` que abren en pestaña nueva; no son rutas, así que no hace falta router.
+
+Los logos del muro de Clientes viven en `public/clientes/` y se declaran en `src/features/clientes/clientes-data.ts`. Si a una marca le falta el archivo, el chip muestra su nombre.
 
 ## Los mocks
 
-`docs/mock/landing-nocturne/` tiene seis secciones, cada una como un HTML autónomo con su propio header y footer duplicados:
+`docs/mock/landing-nocturne/` tiene seis secciones (la de Clientes se agregó después y no tiene mock), cada una como un HTML autónomo con su propio header y footer duplicados:
 
 1. Hero (variante táctica: radar, red de telemetría)
 2. Trayectoria y cobertura nacional
@@ -118,11 +129,11 @@ pnpm format:check
 pnpm build
 ```
 
-Las cuatro tienen que pasar. No basta con que compile. No hay tests todavía: el scaffold no tiene UI que probar, y `vitest` se agrega con la primera sección que tenga comportamiento propio (el reloj del Hero, el resaltado de la sección activa, el envío del formulario).
+Las cuatro tienen que pasar. No basta con que compile. No hay tests todavía: `vitest` no está en `package.json` y se agrega con la primera sección que lo justifique (el reloj del Hero, el resaltado de la sección activa, el envío del formulario).
 
 En CI:
 
-- Cada push a `lan-wf-m` o `lan-wf-q` ejecuta `typecheck`, `lint` y `build` antes de desplegar. Ver "Despliegue automático" en la sección de Ramas.
+- Cada push a `lan-wf-m` o `lan-wf-q` ejecuta `typecheck`, `lint` y `build` antes de desplegar (`format:check` no corre en CI). Ver "Despliegue automático" en la sección de Ramas.
 - Otros pushes (ramas de trabajo, `lan-wf-d`, PRs) no disparan nada automático todavía.
 
 ## Ramas
@@ -143,9 +154,9 @@ Cada push a `lan-wf-m` o `lan-wf-q` dispara un workflow que:
 
 1. Instala dependencias.
 2. Verifica tipos, lint y build.
-3. Si todo pasa, despliega a Firebase Hosting al sitio correspondiente.
+3. Si todo pasa, despliega a Firebase Hosting (proyecto `ai27-landing-page`, canal `live`) al sitio correspondiente.
 
-El workflow está en `.github/workflows/deploy-firebase.yml`. Ambas ramas comparten verificaciones iguales; solo cambia el **destino de despliegue** (parámetro `target` en la acción de Firebase).
+El workflow está en `.github/workflows/deploy-firebase.yml`. Ambas ramas comparten verificaciones iguales; solo cambia el **destino de despliegue** (parámetro `target` en la acción de Firebase; los sitios están declarados en `firebase.json` y `.firebaserc`).
 
 **Requisito:** el secreto de repositorio `FIREBASE_SERVICE_ACCOUNT` debe contener el JSON de una cuenta de servicio de Firebase con permiso de Hosting, configurado en `GitHub > Settings > Secrets and variables > Actions > New repository secret`.
 
@@ -155,6 +166,6 @@ Si el build falla, no hay despliegue; el developer debe arreglar la rama y hacer
 
 - **A dónde va el formulario de cotización.** Resuelto por ahora con `mailto:` (sin backend, el sitio sigue siendo estático). Al enviar, `manejarEnvio` en `src/features/contacto/QuoteForm.tsx` abre el cliente de correo del usuario con un mensaje prellenado a partir de los campos. El destino se reparte entre las dos cuentas de ventas (`DESTINOS = ['cmatus@ai27.com', 'esamper@ai27.com']`) con un **round-robin por navegador** (contador en `localStorage`, clave `ai27:cotizacion:contador`) de **arranque aleatorio**: cada visitante alterna estrictamente entre una cuenta y la otra, pero no todos empiezan por la misma, para que el reparto quede lo más parejo posible sin servidor. Limitación conocida: el reparto solo se cuenta por navegador, no hay un contador global; si en el futuro hay backend, `manejarEnvio` sigue siendo el único punto que cambia.
 - **`og:image` / `twitter:image`.** Está en el `TODO` de `index.html`. Necesita el recorte real de la marca, no una captura del mock.
-- **Contenido editable.** Hoy el copy vive en los mocks y al portarlo ira a los componentes. Si el copy va a cambiar seguido, la alternativa es un módulo `src/content/` con los textos separados del marcado. No se ha decidido.
-- **Si entran subpáginas** (Privacidad, Términos, Seguridad, Compliance — los cuatro enlaces del footer), hay que instalar TanStack Router. La decisión actual de no usar router es válida solo mientras sea una sola página.
+- **Contenido editable.** Hoy el copy vive en los componentes de `src/features/` (y la lista de clientes en `clientes-data.ts`). Si el copy va a cambiar seguido, la alternativa es un módulo `src/content/` con los textos separados del marcado. No se ha decidido.
+- **Si entran subpáginas** hay que instalar TanStack Router. Hoy los tres enlaces legales del footer (Privacidad, Términos, Seguridad y Compliance) apuntan a archivos de `public/legal/`, así que no lo requieren. La decisión actual de no usar router es válida solo mientras sea una sola página.
 - **Sincronía de tokens.** Hoy es una regla escrita. Si se vuelve una fuente de fricción real, la opción es un script de CI que compare contra la librería y falle si divergen.
