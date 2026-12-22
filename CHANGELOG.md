@@ -4,6 +4,17 @@ Todo cambio relevante en este proyecto se registra aquí, en español, con la
 entrada más reciente primero. El formato y la obligatoriedad los fija
 `.kiro/steering/changelog.md`.
 
+## 2026:12:21 12:00
+
+**docs: actualizar el README al estado real.** Se quitó el aviso de que
+`src/App.tsx` es un marcador de posición: hoy compone Hero, Trayectoria,
+Clientes, Infraestructura, Monitoreo y Contacto. Se documentó que Datos e IA y
+la pantalla En construcción existen pero no se montan, se actualizó la
+estructura de carpetas (`components/motion`, `public/clientes`, `public/legal`),
+los documentos legales como archivos estáticos y el destino del despliegue.
+
+- `README.md`, `CHANGELOG.md`
+
 ## 2026:10:28 15:49
 
 **fix: quitar a Mattel de la sección Clientes.** Se eliminó a Mattel de la lista
